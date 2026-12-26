@@ -10,7 +10,7 @@ Scripts are grouped by shell:
 | Folder        | For        | Run with                                       |
 | ------------- | ---------- | ---------------------------------------------- |
 | `powershell/` | PowerShell | `& ([scriptblock]::Create((iwr …)))` (pwsh)    |
-| `bash/`       | POSIX sh   | `curl … \| sh` (Bash)                          |
+| `bash/`       | Bash       | `curl … \| bash`                               |
 
 > PowerShell scripts are invoked via `[scriptblock]::Create` rather than `iwr … | iex` on purpose:
 > `Invoke-Expression` is a common AMSI/antivirus trigger, and the scriptblock form also lets you pass
@@ -22,9 +22,11 @@ Each script has a guide next to it (same name, `.md`) with usage, parameters, an
 
 | Script | Guide | What it does |
 | --- | --- | --- |
+| [`bash/setup-dotfiles.sh`](bash/setup-dotfiles.sh) | [Guide](bash/setup-dotfiles.md) | From a new Apple silicon Mac or Linux machine to managed dotfiles: Homebrew, git, GitHub CLI, chezmoi. |
+| [`powershell/setup-dotfiles.ps1`](powershell/setup-dotfiles.ps1) | [Guide](powershell/setup-dotfiles.md) | The same for Windows 11, with winget and PowerShell 7. |
 | [`powershell/register-internal-gallery.ps1`](powershell/register-internal-gallery.ps1) | [Guide](powershell/register-internal-gallery.md) | Registers the Workoho internal PowerShell gallery (private GitHub Packages feed) and stores a `read:packages` credential in a SecretManagement vault. |
 
-Quick start (interactive — prompts for a token):
+Quick start for the gallery (interactive — prompts for a token):
 
 ```powershell
 & ([scriptblock]::Create((iwr -useb https://raw.githubusercontent.com/workoho/setup/main/powershell/register-internal-gallery.ps1)))
