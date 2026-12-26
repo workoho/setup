@@ -53,7 +53,14 @@ function Install-MyDotfiles {
         Assert-Ok 'chezmoi'
         if (Test-Path (Join-Path $tree '.git')) {
             Write-Host "`n==> Going on with the repository in $tree"
-            chezmoi init
+            # A broken-off clone can lack a submodule. One that is there stays as it is.
+            foreach ($line in @(git -C $tree submodule status) -like '-*') {
+                git -C $tree submodule update --init --recursive -- ($line -split ' ')[1]
+                Assert-Ok 'Fetching a submodule'
+            }
+            # Only where the questions were never answered: init writes the file anew.
+            $config = chezmoi execute-template '{{ .chezmoi.configFile }}'
+            if (-not (Test-Path $config)) { chezmoi init; Assert-Ok 'chezmoi init' }
         } else {
             if (-not $Repo) { $Repo = "$(gh api user --jq .login)/dotfiles"; Assert-Ok 'Asking GitHub for your name' }
             if (-not (Test-Gh "repo view $Repo")) {
@@ -71,8 +78,8 @@ function Install-MyDotfiles {
             if (-not $ready) { throw "$Repo is still empty. Run this again in a minute." }
             Write-Host "`n==> Fetching $Repo"
             chezmoi init "https://github.com/$Repo.git"
+            Assert-Ok 'chezmoi init'
         }
-        Assert-Ok 'chezmoi init'
 
         Write-Host "`n==> These files would change (A new, M replaced, D deleted, R script to run):"
         chezmoi status

@@ -27,7 +27,7 @@ find_brew() {
 
 # Everything is in a function, so a download that breaks off runs nothing.
 main() {
-    local repo=${1-} template=${2-} installer tool tree new_brew= ready= missing=()
+    local repo=${1-} template=${2-} installer tool tree config module new_brew= ready= missing=()
     # Piped into bash, stdin is this script. The questions need the keyboard.
     [ -t 0 ] || exec < /dev/tty || die "Run this in a terminal."
     [ "$(id -u)" -ne 0 ] || die "Run this as yourself, not as root."
@@ -69,7 +69,13 @@ main() {
     tree=$(chezmoi execute-template '{{ .chezmoi.workingTree }}')
     if [ -e "$tree/.git" ]; then
         say "Going on with the repository in $tree"
-        chezmoi init
+        # A broken-off clone can lack a submodule. One that is there stays as it is.
+        for module in $(git -C "$tree" submodule status | sed -n 's/^-[^ ]* \([^ ]*\).*/\1/p'); do
+            git -C "$tree" submodule update --init --recursive -- "$module"
+        done
+        # Only where the questions were never answered: init writes the file anew.
+        config=$(chezmoi execute-template '{{ .chezmoi.configFile }}')
+        [ -e "$config" ] || chezmoi init
     else
         [ -n "$repo" ] || repo="$(gh api user --jq .login)/dotfiles"
         if ! gh repo view "$repo" > /dev/null 2>&1; then
